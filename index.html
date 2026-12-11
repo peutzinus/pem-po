@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PEM Purchase Order System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2747">
+<meta name="description" content="PEM Purchase Order System">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PEM PO">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin: 0; height: 100%; background: #0F2747; overflow: hidden; font: 14px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; opacity: 0; transition: opacity .3s; }
+  #app.on { opacity: 1; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; text-align: center; padding: 24px; transition: opacity .3s; }
+  #splash.off { opacity: 0; pointer-events: none; }
+  #splash img { width: 128px; height: 128px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.35)); }
+  #splash h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+  #splash p { margin: 0; opacity: .75; font-size: 13px; max-width: 420px; }
+  .bar { width: 160px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .bar i { display: block; width: 40%; height: 100%; background: #FFB45C; border-radius: 4px; animation: run 1.1s ease-in-out infinite; }
+  @keyframes run { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  .btns { display: none; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .btns.on { display: flex; }
+  .btns a, .btns button { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; padding: 8px 14px; border-radius: 10px; font: inherit; cursor: pointer; text-decoration: none; }
+  .btns .p { background: #E8790C; border-color: #E8790C; }
+  #install { position: fixed; right: 14px; bottom: 14px; display: none; border: 0; background: #E8790C; color: #fff; padding: 9px 14px; border-radius: 999px; font: inherit; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.3); cursor: pointer; z-index: 5; }
+  #install.on { display: block; }
+  #ios { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: none; background: #fff; color: #0F2747; border-radius: 14px; padding: 12px 40px 12px 14px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 6; }
+  #ios.on { display: block; } #ios button { position: absolute; right: 8px; top: 6px; border: 0; background: none; font-size: 20px; color: #5B6778; cursor: pointer; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="splash">
+  <img src="icons/icon-512.png" alt="">
+  <h1>PEM Purchase Order System</h1>
+  <div class="bar" id="bar"><i></i></div>
+  <p id="msg">Membuka aplikasi…</p>
+  <div class="btns" id="btns"><button class="p" id="retry">Coba lagi</button><a id="newtab" target="_blank" rel="noopener">Buka di browser</a></div>
+</div>
+<iframe id="app" title="PEM Purchase Order System" allow="clipboard-read; clipboard-write; fullscreen; camera; geolocation" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<button id="install">⬇ Install aplikasi</button>
+<div id="ios"><button aria-label="Tutup" id="iosX">×</button><b>Pasang di iPhone/iPad:</b> ketuk tombol <b>Share</b> (kotak dengan panah ke atas) di Safari, lalu pilih <b>Add to Home Screen</b>.</div>
+<script>
+(function () {
+  var C = window.PEM_CONFIG || {}, url = String(C.APP_URL || ''), app = document.getElementById('app');
+  var splash = document.getElementById('splash'), msg = document.getElementById('msg'), btns = document.getElementById('btns'), bar = document.getElementById('bar');
+  document.getElementById('newtab').href = url;
+  var problem = function (t) { msg.textContent = t; bar.style.display = 'none'; btns.classList.add('on'); splash.classList.remove('off'); };
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url) || /GANTI_DENGAN/.test(url)) {
+    problem('Alamat aplikasi belum diisi. Buka file config.js di GitHub dan isi APP_URL dengan Web app URL (berakhiran /exec).');
+    document.getElementById('retry').style.display = 'none'; document.getElementById('newtab').style.display = 'none'; return;
+  }
+  var timer, loaded = false;
+  var open = function () {
+    if (!navigator.onLine) { problem('Tidak ada koneksi internet. Sambungkan lalu tekan Coba lagi.'); return; }
+    loaded = false; msg.textContent = 'Membuka aplikasi…'; bar.style.display = ''; btns.classList.remove('on');
+    var q = location.hash && location.hash.length > 1 ? '#' + location.hash.slice(1) : '';
+    app.src = url + q;
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!loaded) problem('Aplikasi lambat terbuka. Tunggu sebentar, tekan Coba lagi, atau buka di browser.'); }, 25000);
+  };
+  app.addEventListener('load', function () { loaded = true; clearTimeout(timer); app.classList.add('on'); splash.classList.add('off'); });
+  document.getElementById('retry').onclick = open;
+  window.addEventListener('online', function () { if (!loaded) open(); });
+  open();
+  /* tombol Install (Chrome / Edge, laptop & Android) */
+  var deferred = null, ib = document.getElementById('install');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ib.classList.add('on'); });
+  ib.onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; ib.classList.remove('on'); }); };
+  window.addEventListener('appinstalled', function () { ib.classList.remove('on'); });
+  /* petunjuk iPhone/iPad (Safari tidak punya tombol Install) */
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  try { if (ios && !standalone && !localStorage.getItem('pemIosTip')) document.getElementById('ios').classList.add('on'); } catch (e) {}
+  document.getElementById('iosX').onclick = function () { document.getElementById('ios').classList.remove('on'); try { localStorage.setItem('pemIosTip', '1'); } catch (e) {} };
+  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+})();
+</script>
+</body>
+</html>
